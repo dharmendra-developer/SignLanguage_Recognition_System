@@ -1,0 +1,111 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from app import create_app
+
+
+class SignVoiceApiTestCase(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        base = Path(self.temp_dir.name)
+        self.app = create_app({
+            "TESTING": True,
+            "DATABASE": str(base / "test.db"),
+            "MODEL_PATH": str(base / "artifacts" / "gesture_model.joblib"),
+        })
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_health_and_not_found(self):
+        response = self.client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["ok"])
+        self.assertEqual(response.get_json()["samples"], 0)
+
+        response = self.client.get("/api/does-not-exist")
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("error", response.get_json())
+
+    def test_add_validate_predict_and_reset_samples(self):
+        features = [0.0] * 63
+        response = self.client.post("/api/samples", json={
+            "label": "HELLO",
+            "hindi_label": "नमस्ते",
+            "samples": [features],
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["saved"], 1)
+
+        response = self.client.post("/api/predict", json={"features": features})
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("not trained", response.get_json()["error"].lower())
+
+        response = self.client.delete("/api/samples/hello")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["deleted"], 1)
+
+        response = self.client.post("/api/samples", json={
+            "label": "HELLO",
+            "hindi_label": "नमस्ते",
+            "samples": [[1.0] * 62],
+        })
+        self.assertEqual(response.status_code, 400)
+
+    def test_accept_dual_hand_samples(self):
+        features = [0.0] * 126
+        response = self.client.post("/api/samples", json={
+            "label": "HELLO",
+            "hindi_label": "नमस्ते",
+            "samples": [features],
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["saved"], 1)
+
+    def test_home_includes_small_talk_starter_vocabulary(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        for label in (
+            "HI", "HII", "HELLO", "WHAT", "WHY", "WHO", "WHAT IS YOUR NAME",
+            "HOW ARE YOU", "I AM FINE", "GOOD MORNING", "GOOD NIGHT",
+            "GOODBYE", "NICE TO MEET YOU", "PLEASE", "SORRY", "MY NAME IS",
+        ):
+            self.assertIn(f'data-label="{label}"', page)
+
+    def test_reject_mixed_invalid_training_features(self):
+        response = self.client.post("/api/samples", json={
+            "label": "A",
+            "hindi_label": "अ",
+            "samples": [[0.0] * 63, [float("nan")] * 63],
+        })
+        self.assertEqual(response.status_code, 400)
+
+    def test_train_and_predict_two_letter_classes(self):
+        for label, value in (("A", 0.1), ("B", 0.8)):
+            features = [[value + (index * 0.001)] * 63 for index in range(10)]
+            response = self.client.post("/api/samples", json={
+                "label": label,
+                "hindi_label": label,
+                "samples": features,
+            })
+            self.assertEqual(response.status_code, 200)
+
+        response = self.client.post("/api/train", json={})
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        self.assertEqual(result["classes"], ["A", "B"])
+        self.assertGreaterEqual(result["accuracy"], 0.0)
+
+        response = self.client.post("/api/predict", json={
+            "features": [0.1] * 63,
+        })
+        self.assertEqual(response.status_code, 200)
+        prediction = response.get_json()
+        self.assertIn(prediction["label"], ("A", "B"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SignVoice AI | ISL Communication Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="SignVoice AI home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8.5 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0v4.8c0 4.4-2.7 7.7-7.2 7.7-2.7 0-4.7-1.2-6.2-3.3l-2.5-3.5a1.5 1.5 0 0 1 2.3-1.9l1.6 1.5V11z"/></svg>
+      </span>
+      <span><strong>SignVoice</strong><small>AI Communication Lab</small></span>
+    </a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="#workspace">Translator</a>
+      <a href="#training">Train gestures</a>
+    </nav>
+    <div class="top-status" role="status">
+      <i id="statusDot"></i>
+      <span id="statusText">Backend connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> ACCESSIBLE AI PLATFORM</div>
+        <h1>Turn gestures into <em>conversation.</em></h1>
+        <p>Train custom hand signs and translate them into text and speech in English or Hindi, instantly in your browser.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#workspace">Open translator <span aria-hidden="true">→</span></a>
+          <a class="hero-link" href="#training">Set up your gestures</a>
+        </div>
+        <div class="hero-pills">
+          <span><b>01</b> Real-time recognition</span>
+          <span><b>02</b> Custom training</span>
+          <span><b>03</b> Bilingual voice</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="visual-ring ring-one"></div>
+        <div class="visual-ring ring-two"></div>
+        <div class="hand-orb">🤟</div>
+        <div class="vision-tag"><i></i><span>GESTURE AI<br><b>READY TO START</b></span></div>
+      </div>
+    </section>
+
+    <section class="workspace-grid" id="workspace">
+      <article class="panel camera-panel">
+        <div class="panel-head">
+          <div><span class="step">01 · CAMERA INPUT</span><h2>Live recognition</h2></div>
+          <span class="status-pill" id="cameraBadge">CAMERA OFF</span>
+        </div>
+        <div class="video-box">
+          <video id="video" autoplay playsinline muted></video>
+          <canvas id="canvas"></canvas>
+          <div id="cameraEmpty" class="empty-state">
+            <span class="camera-icon">
+              <svg viewBox="0 0 24 24"><path d="M15 10l4-2v8l-4-2v2H5V8h10v2z"/><circle cx="9" cy="12" r="2"/></svg>
+            </span>
+            <b>Camera is ready</b>
+            <small>Start camera and position one hand in frame</small>
+          </div>
+          <div class="scan-line"></div>
+        </div>
+        <div class="action-row">
+          <button class="btn primary" id="startBtn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Start camera
+          </button>
+          <button class="btn secondary" id="stopBtn" disabled>Stop</button>
+        </div>
+        <p class="micro" id="cameraHelp">Allow camera access at <b>http://127.0.0.1:5000</b>. Use Chrome or Edge with Windows camera privacy enabled.</p>
+      </article>
+
+      <article class="panel output-panel">
+        <div class="panel-head">
+          <div><span class="step">02 · TRANSLATION</span><h2>Recognition output</h2></div>
+          <span class="status-pill bilingual">BILINGUAL</span>
+        </div>
+        <div class="result-box">
+          <span class="result-label">CURRENT GESTURE</span>
+          <div id="prediction">—</div>
+          <small id="confidence">Waiting for a trained gesture</small>
+          <small id="fingerCount" class="finger-count">Hand landmarks appear when a hand is detected</small>
+        </div>
+        <div class="language-tabs" aria-label="Output language">
+          <button class="lang active" data-lang="en">English</button>
+          <button class="lang" data-lang="hi">हिन्दी</button>
+        </div>
+        <label for="sentence">Translated sentence</label>
+        <textarea id="sentence" rows="4" placeholder="Your recognized words will appear here…"></textarea>
+        <div class="speech-input">
+          <label for="speechLanguage">Other person speaks</label>
+          <div class="speech-controls">
+            <select id="speechLanguage" aria-label="Spoken language">
+              <option value="hi-IN">Hindi</option>
+              <option value="en-IN">English (India)</option>
+            </select>
+            <button class="btn secondary" id="speechInputBtn" type="button">Start listening</button>
+          </div>
+          <small id="speechInputStatus" class="micro" role="status" aria-live="polite">Spoken words will be added to the sentence above. Microphone permission is required.</small>
+        </div>
+        <div class="action-row wrap">
+          <button class="btn primary" id="speakBtn">
+            <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zm5 2a7 7 0 010 10m-2.5-7.5a4 4 0 010 5"/></svg>
+            Speak sentence
+          </button>
+          <button class="btn secondary" id="undoBtn">Undo</button>
+          <button class="btn secondary" id="clearBtn">Clear</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel training-panel" id="training">
+      <div class="panel-head">
+        <div><span class="step">03 · MODEL TRAINING</span><h2>Build your gesture vocabulary</h2></div>
+        <span class="status-pill dataset-pill">PERSONAL DATASET</span>
+      </div>
+      <div class="training-grid">
+        <div class="train-form">
+          <label>Starter vocabulary · select a word to record its gesture</label>
+          <div class="starter-vocab" aria-label="Starter gesture labels">
+            <button type="button" class="starter-word" data-label="HI" data-hindi="हाय">HI</button>
+            <button type="button" class="starter-word" data-label="HII" data-hindi="हाय">HII</button>
+            <button type="button" class="starter-word" data-label="HELLO" data-hindi="नमस्ते">HELLO</button>
+            <button type="button" class="starter-word" data-label="WHAT" data-hindi="क्या">WHAT</button>
+            <button type="button" class="starter-word" data-label="WHY" data-hindi="क्यों">WHY</button>
+            <button type="button" class="starter-word" data-label="WHO" data-hindi="कौन">WHO</button>
+            <button type="button" class="starter-word" data-label="WHAT IS YOUR NAME" data-hindi="आपका नाम क्या है">WHAT IS YOUR NAME</button>
+            <button type="button" class="starter-word" data-label="HOW ARE YOU" data-hindi="आप कैसे हैं">HOW ARE YOU</button>
+            <button type="button" class="starter-word" data-label="I AM FINE" data-hindi="मैं ठीक हूँ">I AM FINE</button>
+            <button type="button" class="starter-word" data-label="GOOD MORNING" data-hindi="सुप्रभात">GOOD MORNING</button>
+            <button type="button" class="starter-word" data-label="GOOD NIGHT" data-hindi="शुभ रात्रि">GOOD NIGHT</button>
+            <button type="button" class="starter-word" data-label="GOODBYE" data-hindi="अलविदा">GOODBYE</button>
+            <button type="button" class="starter-word" data-label="NICE TO MEET YOU" data-hindi="आपसे मिलकर अच्छा लगा">NICE TO MEET YOU</button>
+            <button type="button" class="starter-word" data-label="PLEASE" data-hindi="कृपया">PLEASE</button>
+            <button type="button" class="starter-word" data-label="SORRY" data-hindi="माफ़ कीजिए">SORRY</button>
+            <button type="button" class="starter-word" data-label="MY NAME IS" data-hindi="मेरा नाम है">MY NAME IS</button>
+            <button type="button" class="starter-word" data-label="YES" data-hindi="हाँ">YES</button>
+            <button type="button" class="starter-word" data-label="NO" data-hindi="नहीं">NO</button>
+            <button type="button" class="starter-word" data-label="THANK YOU" data-hindi="धन्यवाद">THANK YOU</button>
+          </div>
+          <label>A-Z alphabet · select a letter to collect a sign pose</label>
+          <div class="alphabet-vocab" id="alphabetVocab" aria-label="A to Z sign alphabet"></div>
+          <div class="field-row">
+            <div><label for="englishLabel">English word / label</label><input id="englishLabel" placeholder="e.g. HELLO" maxlength="30"></div>
+            <div><label for="hindiLabel">Hindi meaning</label><input id="hindiLabel" placeholder="उदाहरण: नमस्ते" maxlength="30"></div>
+          </div>
+          <div class="capture-status">
+            <div class="progress"><span id="progressBar"></span></div>
+            <b id="captureCount">0 / 40 samples</b>
+          </div>
+          <button class="btn capture wide" id="captureBtn" disabled>Capture 40 samples</button>
+          <p class="micro" id="captureHelp">Start the camera, select or enter a word, then capture 40 frames of that sign. Repeat for each word before training.</p>
+        </div>
+        <div class="dataset">
+          <div class="dataset-head"><b>Collected classes</b><span id="sampleCount">0 samples</span></div>
+          <div id="classList" class="class-list"><p class="muted">No gesture classes collected yet.</p></div>
+          <button class="btn train wide" id="trainBtn">Train AI model</button>
+          <button class="btn secondary wide" id="resetBtn">Reset all collected data</button>
+          <div id="modelResult" class="model-result">Model not trained</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Project statistics">
+      <div class="stat"><span class="stat-icon">◆</span><div><b id="statClasses">0</b><small>Gesture classes</small></div></div>
+      <div class="stat"><span class="stat-icon">▦</span><div><b id="statSamples">0</b><small>Training samples</small></div></div>
+      <div class="stat"><span class="stat-icon">◈</span><div><b id="statAccuracy">—</b><small>Validation accuracy</small></div></div>
+      <div class="stat"><span class="stat-icon">A</span><div><b>2</b><small>Output languages</small></div></div>
+    </section>
+
+    <section class="disclaimer">
+      <div class="disclaimer-icon">i</div>
+      <div><b>Research prototype</b><p>This system recognizes only the custom static poses you record. It is not a certified or complete Indian Sign Language interpreter. Real ISL includes movement, two-hand signs, facial expressions, grammar and regional variation.</p></div>
+    </section>
+  </main>
+  <footer>SignVoice AI <span>•</span> Final Year Project Prototype <span>•</span> Built for inclusive communication</footer>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
