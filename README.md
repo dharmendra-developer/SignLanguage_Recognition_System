@@ -1,109 +1,447 @@
-# SignVoice AI — Final Year Project
+# SignVoice AI 🤟
+### AI-Powered Hand Gesture Recognition & Speech Assistance System
 
-A Flask + MediaPipe + scikit-learn web application prototype for custom static hand-gesture recognition with Hindi/English text and browser speech.
+**SignVoice AI** is a Flask-based web application prototype that uses MediaPipe and Machine Learning to recognize custom static hand gestures and convert them into Hindi/English text and speech.
 
-## Requirements
-- Python 3.10–3.12 recommended
-- Chrome or Edge
+The project aims to make communication easier between sign language users and non-sign language users through AI-powered hand gesture recognition and browser-based speech technology.
+
+---
+
+## 🚀 Key Features
+
+- 🤟 **Hand Gesture Recognition:** Detects hand landmarks using MediaPipe.
+- 🧠 **Machine Learning:** Uses a RandomForest classifier for custom gesture recognition.
+- 📸 **Custom Dataset Collection:** Capture and store hand gesture samples using a webcam.
+- 🔤 **A-Z Sign Alphabet:** Supports custom training for alphabet gestures.
+- 🇮🇳 **Hindi & English Output:** Displays recognized gestures in Hindi or English.
+- 🔊 **Text-to-Speech:** Converts recognized text into browser speech.
+- 🎤 **Speech-to-Text:** Converts spoken Hindi and English into text.
+- 💬 **Two-Way Conversation Prototype:** Combines gesture recognition and speech input.
+- 📊 **Model Training:** Train a custom AI model using collected samples.
+- ⚡ **REST API:** Provides endpoints for dataset management, model training and prediction.
+- 💾 **SQLite Database:** Stores collected gesture samples.
+- 📱 **Responsive Interface:** Supports desktop and mobile browser layouts.
+
+---
+
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Flask | Web application framework |
+| MediaPipe | Hand landmark detection |
+| OpenCV | Computer vision support |
+| scikit-learn | Machine learning |
+| RandomForest | Gesture classification |
+| NumPy | Numerical operations |
+| SQLite | Database management |
+| HTML5 | Webpage structure |
+| CSS3 | User interface design |
+| JavaScript | Frontend functionality |
+| Browser Speech API | Speech recognition and speech synthesis |
+
+---
+
+## 📋 System Requirements
+
+- Python 3.10–3.12
+- Google Chrome or Microsoft Edge
 - Webcam
-- Internet for the MediaPipe browser library and hand landmark model on first load
+- Microphone (for speech recognition)
+- Internet connection for initial MediaPipe browser library and landmark model loading
+- Windows / Linux / macOS
 
-## Windows setup
-### Easiest Windows setup
-1. Double-click `setup_windows.bat`.
-2. Wait for dependencies to finish installing.
-3. The browser will open automatically at `http://127.0.0.1:5000`.
-4. For later use, double-click `start_signvoice.bat`.
+---
 
-Keep the SignVoice terminal window open while using the app. Close that window to stop the server.
+## 📂 Project Structure
 
-### Manual setup
-1. Extract the ZIP.
-2. Open Command Prompt / PowerShell in the `SignVoice_Final_Year` folder.
-3. Create and activate a virtual environment:
-   ```powershell
-   py -m venv venv
-   .\venv\Scripts\activate
-   ```
-4. Install dependencies:
-   ```powershell
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
-5. Start Flask:
-   ```powershell
-   python app.py
-   ```
-6. Open `http://127.0.0.1:5000` in Chrome or Edge and allow camera access.
+```text
+SignVoice_Final_Year/
+│
+├── app.py
+├── model.py
+├── requirements.txt
+│
+├── setup_windows.bat
+├── start_signvoice.bat
+│
+├── templates/
+│   └── index.html
+│
+├── static/
+│   ├── style.css
+│   └── app.js
+│
+├── artifacts/
+│   └── trained_model.pkl
+│
+├── signvoice.db
+│
+└── README.md
+```
 
-## Linux / macOS
+*Note: The database and trained model files are generated when the application runs and training is performed.*
+
+---
+
+## ⚙️ Installation & Setup
+
+### Method 1: Automatic Windows Setup
+
+1. Download or clone the project.
+2. Extract the ZIP file.
+3. Open the `SignVoice_Final_Year` folder.
+4. Double-click `setup_windows.bat`.
+5. Wait until the required dependencies are installed.
+6. The application will open automatically in your browser.
+
+For future use, double-click:
+
+```text
+start_signvoice.bat
+```
+
+**Important:** Keep the terminal window open while using SignVoice AI. Closing it stops the Flask server.
+
+### Method 2: Manual Windows Setup
+
+**Step 1: Clone the repository**
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+**Step 2: Open the project directory**
+
+```bash
+cd SignVoice_Final_Year
+```
+
+**Step 3: Create a virtual environment**
+
+```bash
+py -m venv venv
+```
+
+**Step 4: Activate the virtual environment**
+
+```powershell
+.\venv\Scripts\activate
+```
+
+**Step 5: Upgrade pip**
+
+```bash
+python -m pip install --upgrade pip
+```
+
+**Step 6: Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**Step 7: Run the application**
+
+```bash
+python app.py
+```
+
+**Step 8: Open in your browser**
+
+```text
+http://127.0.0.1:5000
+```
+
+Allow webcam and microphone permissions when prompted.
+
+### Linux / macOS Setup
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 python app.py
 ```
-Then open `http://127.0.0.1:5000`.
 
-## How to train
+Open `http://127.0.0.1:5000` in Chrome or Edge.
+
+---
+
+## 🤖 How to Train the AI Model
+
+SignVoice AI initially uses a custom-trained gesture recognition model. It does not include a pretrained ISL dataset.
+
+Follow these steps:
+
+**Step 1: Start the application**
+
+Run the Flask server and open the application.
+
+**Step 2: Start the webcam**
+
+- Allow camera access.
+- Keep your hand fully visible.
+- Use a plain background.
+- Maintain good lighting.
+
+**Step 3: Select a gesture**
+
+Choose a starter word:
+
+- HELLO
+- YES
+- NO
+- THANK YOU
+
+You can also enter your own English label and Hindi meaning.
+
+**Step 4: Capture samples**
+
+- Hold your selected hand gesture.
+- Click **Capture 40 Samples**.
+- Capture different variations of the same gesture.
+
+**Step 5: Collect multiple classes**
+
+Collect approximately 100–300 samples per class from multiple recording sessions for better dataset diversity.
+
+At least two different classes are required.
+
+**Step 6: Train the AI model**
+
+Click **Train AI Model** to train the RandomForest classifier.
+
+**Step 7: Test recognition**
+
+Show your trained gestures in front of the webcam and check the predicted text.
+
+Select Hindi or English output and click **Speak** to hear the result.
+
+---
+
+## 🔤 A-Z Sign Alphabet Training
+
+SignVoice AI includes A-Z alphabet buttons for custom training.
+
+1. Start the webcam.
+2. Select a letter from A to Z.
+3. Perform the corresponding static hand pose.
+4. Capture 40 samples.
+5. Repeat for other letters.
+6. Collect at least two classes.
+7. Click **Train AI Model**.
+
+**Important:** The application learns the hand poses recorded by the user. It does not contain a verified ISL or ASL alphabet dataset or pretrained alphabet model. Use a reliable sign-language reference to validate each pose.
+
+---
+
+## 🎤 Two-Way Communication
+
+### Sign-to-Text
+
 1. Start the camera.
-   For smoother tracking, the camera uses 640×480 video. Face a light source, keep the full hand in frame, and use a plain background.
-2. Select a starter word (HELLO, YES, NO or THANK YOU) or enter your own English label and Hindi meaning.
-3. Hold that pose still and click **Capture 40 samples**.
-4. Capture each class from slightly varied positions and lighting. Aim for 100–300 samples per class from multiple recording sessions.
-5. Add at least two classes. Click **Train AI model**.
-6. Test the trained signs in front of the camera. Select Hindi or English output and click Speak.
+2. Show a trained hand gesture.
+3. The model predicts the gesture.
+4. The application displays the corresponding text.
 
-The starter words only prefill their labels and Hindi meanings; the app does not ship with a pretrained ISL sign dataset. Capture examples of the exact poses you want recognized for every word, then train the model.
+### Text-to-Speech
 
-## Two-way conversation prototype
-The recognition panel can also listen to spoken Hindi or English and add browser speech-recognition transcripts to the sentence box. Choose the spoken language, click **Start listening**, allow microphone access, and click **Stop listening** when finished. Use **Speak sentence** to read the current sentence aloud. Speech recognition depends on browser support (Chrome or Edge recommended), microphone permission and an internet connection; the browser's speech service may process audio. This is a prototype, not automatic translation between speech and full ISL.
+1. Select Hindi or English.
+2. Generate or enter text.
+3. Click **Speak Sentence**.
+4. The browser reads the sentence aloud.
 
-## A-Z sign alphabet
-The training panel now includes A-Z letter buttons. Each button preloads its English and Hindi letter label. To train the alphabet:
+### Speech-to-Text
 
-1. Start the camera and select a letter from A to Z.
-2. Use the correct, static alphabet pose for that letter and capture 40 frames.
-3. Repeat for every letter you want to recognize.
-4. Train the model after collecting at least two classes.
+1. Select the spoken language.
+2. Click **Start Listening**.
+3. Allow microphone permission.
+4. Speak in Hindi or English.
+5. Click **Stop Listening**.
+6. The recognized text appears in the sentence box.
 
-The letters must be learned from a consistent signer and sign-system reference. This implementation uses the hand-landmark poses you record; it does not contain verified ISL/American Sign Language alphabet images or pretrained letter shapes.
+*Speech recognition depends on browser support, microphone permission and internet connectivity. Browser speech services may process audio.*
 
-## API
-- `GET /api/health` — sample counts, labels and whether a trained model exists.
-- `POST /api/samples` — add labelled 63-value (one hand) or 126-value (left and right hand) landmark samples. Each value must be finite; labels are limited to 30 characters, and each request accepts up to 500 samples.
-- `POST /api/train` — validate the dataset, train a RandomForest classifier and atomically save the model under `artifacts/`.
-- `POST /api/predict` — predict one 63-value or 126-value landmark vector. Returns HTTP 409 until a model has been trained.
-- `DELETE /api/samples` — delete the complete sample dataset and trained model.
+---
 
-Example sample request:
+## 🔌 REST API Documentation
+
+SignVoice AI provides REST API endpoints for dataset management and AI model operations.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check application and model status |
+| POST | `/api/samples` | Add labelled gesture samples |
+| POST | `/api/train` | Train the RandomForest model |
+| POST | `/api/predict` | Predict a hand gesture |
+| DELETE | `/api/samples` | Delete dataset and trained model |
+
+### Sample API Request
+
+**POST `/api/samples`**
+
 ```json
 {
   "label": "HELLO",
   "hindi_label": "नमस्ते",
-  "samples": [[0.0, 0.1, 0.2]]
+  "samples": [
+    [0.0, 0.1, 0.2]
+  ]
 }
 ```
-The example feature row is abbreviated; send exactly 63 finite numbers in every sample. API errors are returned as JSON in the form `{"error": "..."}`.
 
-## Project structure
-- `app.py` — Flask routes and SQLite database
-- `model.py` — RandomForest training, validation, inference
-- `templates/index.html` — web interface
-- `static/style.css` — responsive styling
-- `static/app.js` — webcam, MediaPipe, capture, prediction, speech
-- `artifacts/` — generated model file
-- `signvoice.db` — generated SQLite database
+**Note:** The sample feature row above is abbreviated. Each sample must contain exactly 63 finite numerical values for one hand or 126 values for two hands.
 
-## Important research limitations
-This is a student research prototype for a **custom static-pose vocabulary**. The live finger counter works as soon as a hand is detected; recognizing custom sign labels still requires collecting samples for at least two classes and training the model. It is not a complete or certified Indian Sign Language (ISL) translator. ISL includes dynamic motion, two-hand signs, facial expressions, grammar, context and regional variation. The initial model learns only labels and samples that you collect. Its validation accuracy is a random holdout split from that same collected dataset and may be optimistic due to correlated frames. For meaningful evaluation, collect independent signer/session test data, report per-class precision/recall/F1 and confusion matrices, and involve qualified ISL interpreters and Deaf/HoH participants. Do not use this prototype for emergency, legal, medical or other high-stakes communication.
+Additional API restrictions:
 
-## Next research milestones
-1. Record an expert-validated and consented ISL dataset.
-2. Implement sequence capture (e.g. 30–60 frames) and a temporal model such as LSTM/1D CNN/Transformer for dynamic signs.
-3. Add both-hand and facial-expression features.
-4. Add signer-independent evaluation and confusion matrix reporting.
-5. Add phrase-level decoding, language selection, accessibility testing and privacy controls.
+- Labels are limited to 30 characters.
+- Each request accepts up to 500 samples.
+- Prediction returns HTTP 409 if the model has not been trained.
+- API errors are returned in JSON format.
 
-## Security note
-The development server uses Flask debug mode and is intended for local development only. Do not expose it publicly as-is. Add authentication, CSRF protection, upload limits, secure deployment settings and a privacy/consent workflow before production use.
+Example error:
+
+```json
+{
+  "error": "Error description"
+}
+```
+
+---
+
+## 🧠 Machine Learning Workflow
+
+The application follows this workflow:
+
+```text
+Webcam Input
+     |
+     v
+Hand Detection
+     |
+     v
+MediaPipe Landmarks
+     |
+     v
+Feature Extraction
+     |
+     v
+Dataset Collection
+     |
+     v
+RandomForest Training
+     |
+     v
+Gesture Prediction
+     |
+     v
+Hindi / English Text
+     |
+     v
+Text-to-Speech
+```
+
+### Model Details
+
+- Algorithm: RandomForest Classifier
+- Input: 63 or 126 hand landmark values
+- Training: User-collected gesture dataset
+- Output: Predicted custom gesture label
+- Storage: Generated model inside `artifacts/`
+
+---
+
+## ⚠️ Research Limitations
+
+SignVoice AI is a student research prototype for custom static-pose vocabulary recognition.
+
+Current limitations:
+
+1. It does not provide a complete Indian Sign Language translator.
+2. It requires users to collect their own gesture samples.
+3. It primarily recognizes static hand poses.
+4. Dynamic sign recognition is not implemented.
+5. Facial expressions and full sign-language grammar are not supported.
+6. Model accuracy may be optimistic because random holdout frames can be correlated.
+7. Recognition performance may vary with different users, lighting and camera positions.
+
+For meaningful research evaluation, use independent signer/session test data and report per-class precision, recall, F1-score and confusion matrices.
+
+Qualified ISL interpreters and Deaf/Hard-of-Hearing participants should be involved in dataset validation and accessibility testing.
+
+**Safety:** Do not use this prototype for emergency, medical, legal or other high-stakes communication.
+
+---
+
+## 🔮 Future Scope
+
+The following improvements can make SignVoice AI a more advanced final-year project:
+
+- Dynamic sign language recognition.
+- LSTM / 1D CNN / Transformer-based models.
+- Verified Indian Sign Language dataset integration.
+- Two-hand gesture recognition.
+- Facial expression recognition.
+- Sentence and phrase-level translation.
+- Improved signer-independent model evaluation.
+- Confusion matrix and performance dashboard.
+- Android application using Flutter.
+- Firebase Authentication and Firestore integration.
+- User profiles and personalized gesture datasets.
+- Better privacy and accessibility controls.
+
+---
+
+## 🔐 Security & Privacy
+
+This application is designed for local development and academic demonstration.
+
+Before production deployment:
+
+- Disable Flask debug mode.
+- Add secure user authentication.
+- Implement CSRF protection.
+- Validate and limit API uploads.
+- Use secure production server settings.
+- Protect stored datasets and trained models.
+- Obtain consent before collecting gesture or voice data.
+- Provide suitable privacy and data deletion controls.
+
+Do not expose the Flask development server publicly without appropriate security improvements.
+
+---
+
+## 🎓 Project Information
+
+| Field | Details |
+|---|---|
+| Project Name | SignVoice AI |
+| Project Type | Final Year Project |
+| Domain | Artificial Intelligence & Machine Learning |
+| Category | Computer Vision |
+| Backend | Python Flask |
+| Database | SQLite |
+| AI Technology | MediaPipe + RandomForest |
+| Interface | HTML, CSS, JavaScript |
+| Application Type | Web Application Prototype |
+
+---
+
+## 👨‍💻 Developer
+
+**Developed as a Final Year Computer Science Engineering Project.**
+
+**Project:** SignVoice AI
+
+**GitHub:** [dharmendra-developer](https://github.com/dharmendra-developer)
+
+---
+
+## ⭐ Support
+
+If you find this project useful for learning, research or academic purposes, consider giving the repository a ⭐ on GitHub.
+
+**SignVoice AI — Breaking Communication Barriers Through Technology. 🤟**
+
