@@ -1,7 +1,8 @@
 import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const $=id=>document.getElementById(id);
 const video=$("video"),canvas=$("canvas"),ctx=canvas.getContext("2d");
-let stream=null,landmarker=null,running=false,raf=null,language="en",capturing=false,samples=[],lastSent=0,lastLabel="",stable=0,lastAppend=0,modelTrained=null,lastCaptureAt=0,detectedHandCount=0,speechRecognition=null,speechListening=false,speechFailed=false;
+const PREDICTION_INTERVAL_MS=120,REQUIRED_STABLE_PREDICTIONS=2;
+let stream=null,landmarker=null,drawing=null,running=false,raf=null,lastVideoTime=-1,trackingEpoch=0,hadTrackedHands=false,predictionController=null,language="en",capturing=false,samples=[],lastSent=0,lastLabel="",stable=0,lastAppend=0,modelTrained=null,lastCaptureAt=0,detectedHandCount=0,predictionPending=false,speechRecognition=null,speechListening=false,speechFailed=false;
 const API="";
 function normalize(points){
  const wrist=points[0],p=points.map(v=>[v.x-wrist.x,v.y-wrist.y,v.z-wrist.z]);
@@ -112,6 +113,13 @@ function buildAlphabetVocabulary(){
 }
 async function start(){
  try{
+  if(running||stream){
+   stop();
+  }
+  $("startBtn").disabled=true;
+  $("stopBtn").disabled=false;
+  $("cameraBadge").textContent="CAMERA STARTING";
+  $("cameraHelp").textContent="Requesting camera access...";
   if(!window.isSecureContext){
    throw new Error("This page is not secure. Open http://127.0.0.1:5000, not an IP address or http://0.0.0.0.");
   }
@@ -121,7 +129,8 @@ async function start(){
 
  $("statusText").textContent="Loading AI vision…";
   const constraints=[
-   {video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false},
+   {video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}},audio:false},
+   {video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}},audio:false},
    {video:{facingMode:"user"},audio:false},
    {video:true,audio:false}
   ];
@@ -139,7 +148,53 @@ async function start(){
   if(!stream)throw cameraError||new Error("A camera could not be found.");
 
   video.srcObject=stream;
-  await video.play();
+  stream.getVideoTracks().forEach(track=>{
+   track.addEventListener("ended",()=>{
+    if(running){
+     stop();
+     $("cameraHelp").textContent="The camera stopped unexpectedly. Click Start camera to reconnect.";
+    }
+   });
+  });
+  await new Promise((resolve,reject)=>{
+   let settled=false;
+   const timeout=setTimeout(()=>{
+    if(!settled){
+     settled=true;
+     reject(new Error("The camera did not provide a video image. Close other camera apps and try again."));
+    }
+   },10000);
+   if(video.readyState>=1){
+    clearTimeout(timeout);
+    settled=true;
+    resolve();
+    return;
+   }
+   video.onloadedmetadata=()=>{
+    if(settled)return;
+    settled=true;clearTimeout(timeout);resolve();
+   };
+   video.onerror=()=>{
+    if(settled)return;
+    settled=true;clearTimeout(timeout);reject(new Error("The selected camera could not provide a video stream."));
+   };
+  });
+  try{
+   await video.play();
+  }catch(playError){
+   throw new Error("The browser blocked camera playback. Click Start camera again and allow camera access.");
+  }
+  await new Promise(resolve=>{
+   if(video.readyState>=2 && video.videoWidth>0 && video.videoHeight>0){
+    resolve();
+    return;
+   }
+   const timeout=setTimeout(resolve,10000);
+   video.oncanplay=()=>{clearTimeout(timeout);resolve();};
+  });
+  if(video.readyState<2||video.videoWidth===0||video.videoHeight===0){
+   throw new Error("The camera opened but no video frame was received. Close other camera apps and try again.");
+  }
 
   const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const landmarkerOptions={
@@ -149,21 +204,23 @@ async function start(){
    },
    runningMode:"VIDEO",
    numHands:2,
-   minHandDetectionConfidence:0.2,
-   minHandPresenceConfidence:0.2,
-   minTrackingConfidence:0.2
+   minHandDetectionConfidence:0.35,
+   minHandPresenceConfidence:0.35,
+   minTrackingConfidence:0.45
   };
   try{
    landmarker=await HandLandmarker.createFromOptions(vision,landmarkerOptions);
   }catch(gpuError){
-    $("captureHelp").textContent="GPU hand model unavailable. Retrying with CPU...";
+   $("captureHelp").textContent="GPU unavailable. Retrying hand tracking with CPU...";
    landmarkerOptions.baseOptions.delegate="CPU";
    landmarker=await HandLandmarker.createFromOptions(vision,landmarkerOptions);
   }
 
-   running=true;$("cameraEmpty").style.display="none";$("cameraBadge").textContent="CAMERA LIVE";$("startBtn").disabled=true;$("stopBtn").disabled=false;$("captureBtn").disabled=false;$("captureHelp").textContent="Hand tracker ready. Keep the palm 30–60 cm from the camera with a plain background.";document.querySelector(".camera-panel").classList.add("camera-on");loop();
+   canvas.width=video.videoWidth;canvas.height=video.videoHeight;drawing=new DrawingUtils(ctx);lastVideoTime=-1;hadTrackedHands=false;trackingEpoch++;
+   running=true;$("cameraEmpty").style.display="none";$("cameraBadge").textContent="CAMERA LIVE";$("startBtn").disabled=true;$("stopBtn").disabled=false;$("captureBtn").disabled=false;$("captureHelp").textContent="Hand tracker ready. Use bright, even light and keep the full hand visible.";document.querySelector(".camera-panel").classList.add("camera-on");loop();
  }catch(e){
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  if(landmarker){try{landmarker.close();}catch(_error){}landmarker=null;}
   let message=e.message||"Camera could not start.";
   if(e.name==="NotAllowedError"||e.name==="PermissionDeniedError"){
    message="Camera permission denied. Allow Camera access in the Chrome/Edge site settings, then click Start camera again.";
@@ -173,28 +230,53 @@ async function start(){
    message="Camera is busy or blocked by another app. Close other camera apps, then try again.";
   }else if(e.name==="OverconstrainedError"){
    message="The camera cannot use the requested settings. Try another camera or browser.";
+  }else if(e.name==="AbortError"){
+   message="Camera startup was cancelled or blocked. Try again and approve the camera prompt.";
   }
+  $("startBtn").disabled=false;
+  $("stopBtn").disabled=true;
+  $("captureBtn").disabled=true;
   $("statusText").textContent="Camera/model error";$("cameraBadge").textContent="CAMERA ERROR";
   $("cameraHelp").textContent=message;
   $("captureHelp").textContent=message;
  }
 }
-function stop(){running=false;if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);$("cameraEmpty").style.display="grid";$("cameraBadge").textContent="CAMERA OFF";$("startBtn").disabled=false;$("stopBtn").disabled=true;$("captureBtn").disabled=true;document.querySelector(".camera-panel").classList.remove("camera-on");}
-async function loop(){
+function stop(){running=false;trackingEpoch++;if(raf)cancelAnimationFrame(raf);if(predictionController)predictionController.abort();predictionController=null;predictionPending=false;if(stream)stream.getTracks().forEach(t=>t.stop());if(landmarker){landmarker.close();landmarker=null;}stream=null;drawing=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);$("cameraEmpty").style.display="grid";$("cameraBadge").textContent="CAMERA OFF";$("startBtn").disabled=false;$("stopBtn").disabled=true;$("captureBtn").disabled=true;document.querySelector(".camera-panel").classList.remove("camera-on");}
+function requestPrediction(features,epoch){
+ const controller=new AbortController();
+ predictionController=controller;
+ predictionPending=true;
+ lastSent=Date.now();
+ api("/api/predict",{method:"POST",body:JSON.stringify({features}),signal:controller.signal})
+  .then(d=>{
+   if(!running||epoch!==trackingEpoch)return;
+   if(d.accepted){
+    $("prediction").textContent=language==="hi"?d.hindi:d.label;
+    $("confidence").textContent=`${d.confidence}% model confidence`;
+    if(d.label===lastLabel)stable++;else{lastLabel=d.label;stable=1;}
+    if(stable>=REQUIRED_STABLE_PREDICTIONS&&Date.now()-lastAppend>850){appendWord(d);lastAppend=Date.now();stable=0;}
+   }else{
+    lastLabel="";stable=0;$("prediction").textContent="…";
+    $("confidence").textContent="Low confidence — hold the sign steady";
+   }
+  })
+  .catch(e=>{if(running&&e.name!=="AbortError")$("confidence").textContent=e.message.includes("not trained")?"Train a model to start recognition":e.message;})
+  .finally(()=>{if(predictionController===controller){predictionController=null;predictionPending=false;}});
+}
+function loop(){
  if(!running)return;
- if(video.readyState>=2){
+ if(video.readyState>=2&&video.currentTime!==lastVideoTime){
   try{
+   lastVideoTime=video.currentTime;
    const result=landmarker.detectForVideo(video,performance.now());
-   canvas.width=video.videoWidth;
-   canvas.height=video.videoHeight;
    ctx.clearRect(0,0,canvas.width,canvas.height);
    const hands=result.landmarks||[];
    detectedHandCount=hands.length;
    if(hands.length){
-    const draw=new DrawingUtils(ctx);
+   if(!hadTrackedHands){trackingEpoch++;hadTrackedHands=true;}
     hands.forEach(pts=>{
-     draw.drawConnectors(pts,HandLandmarker.HAND_CONNECTIONS,{color:"#89a8ff",lineWidth:4});
-     draw.drawLandmarks(pts,{color:"#65e0c0",lineWidth:1,radius:4});
+     drawing.drawConnectors(pts,HandLandmarker.HAND_CONNECTIONS,{color:"#89a8ff",lineWidth:3});
+     drawing.drawLandmarks(pts,{color:"#65e0c0",lineWidth:1,radius:3});
     });
     const features=dualHandFeatures(hands,result.handedness);
     $("fingerCount").textContent=`${hands.length} ${hands.length===1?"hand":"hands"} tracked · 21 landmarks per hand`;
@@ -207,17 +289,12 @@ async function loop(){
      samples.push(features);
      $("captureCount").textContent=`${samples.length} / 40 samples`;
      $("progressBar").style.width=(samples.length/40*100)+"%";
-     if(samples.length>=40)await saveSamples();
+     if(samples.length>=40)saveSamples();
     }
-    else if(modelTrained===true&&Date.now()-lastSent>140){
-     lastSent=Date.now();try{const d=await api("/api/predict",{method:"POST",body:JSON.stringify({features})});
-       if(d.accepted){$("prediction").textContent=language==="hi"?d.hindi:d.label;$("confidence").textContent=`${d.confidence}% model confidence`;
-        if(d.label===lastLabel)stable++;else{lastLabel=d.label;stable=0;}
-        if(stable>=4&&Date.now()-lastAppend>1100){appendWord(d);lastAppend=Date.now();stable=0;}
-       }else{$("prediction").textContent="…";$("confidence").textContent="Low confidence — hold the sign steady";}
-     }catch(e){$("confidence").textContent=e.message.includes("not trained")?"Train a model to start recognition":e.message;}
+    else if(modelTrained===true&&!predictionPending&&Date.now()-lastSent>PREDICTION_INTERVAL_MS){
+     requestPrediction(features,trackingEpoch);
     }
-   }else{$("prediction").textContent="—";$("confidence").textContent="Show one or both hands clearly in the camera";$("fingerCount").textContent="Finger count appears when a hand is detected";lastLabel="";stable=0;}
+   }else{if(hadTrackedHands)trackingEpoch++;hadTrackedHands=false;$("prediction").textContent="—";$("confidence").textContent="Use bright light and keep your full hand inside the frame";$("fingerCount").textContent="No hand detected — move closer to the camera";lastLabel="";stable=0;}
   }catch(error){
    $("cameraHelp").textContent="Hand tracking stopped: "+(error.message||"MediaPipe detection error");
    $("confidence").textContent="Hand tracking error";

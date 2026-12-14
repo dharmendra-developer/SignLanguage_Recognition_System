@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A bilingual gesture communication workspace for training and recognizing custom hand signs.">
+  <meta name="theme-color" content="#f5f7fb">
   <title>SignVoice AI | ISL Communication Assistant</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -25,10 +27,10 @@
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <div class="eyebrow"><span></span> ACCESSIBLE AI PLATFORM</div>
-        <h1>Turn gestures into <em>conversation.</em></h1>
+        <h1 id="hero-title">Turn gestures into <em>conversation.</em></h1>
         <p>Train custom hand signs and translate them into text and speech in English or Hindi, instantly in your browser.</p>
         <div class="hero-actions">
           <a class="btn primary" href="#workspace">Open translator <span aria-hidden="true">→</span></a>
@@ -48,7 +50,7 @@
       </div>
     </section>
 
-    <section class="workspace-grid" id="workspace">
+    <section class="workspace-grid" id="workspace" aria-label="Gesture translation workspace">
       <article class="panel camera-panel">
         <div class="panel-head">
           <div><span class="step">01 · CAMERA INPUT</span><h2>Live recognition</h2></div>
@@ -114,9 +116,9 @@
       </article>
     </section>
 
-    <section class="panel training-panel" id="training">
+    <section class="panel training-panel" id="training" aria-labelledby="training-title">
       <div class="panel-head">
-        <div><span class="step">03 · MODEL TRAINING</span><h2>Build your gesture vocabulary</h2></div>
+        <div><span class="step">03 · MODEL TRAINING</span><h2 id="training-title">Build your gesture vocabulary</h2></div>
         <span class="status-pill dataset-pill">PERSONAL DATASET</span>
       </div>
       <div class="training-grid">

@@ -1,8 +1,19 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import joblib
 from app import create_app
+from model import predict_gesture
+
+
+class FixedClassifier:
+    classes_ = ["HELLO"]
+
+    def predict_proba(self, _features):
+        return [[0.9]]
 
 
 class SignVoiceApiTestCase(unittest.TestCase):
@@ -105,6 +116,31 @@ class SignVoiceApiTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         prediction = response.get_json()
         self.assertIn(prediction["label"], ("A", "B"))
+
+    def test_prediction_caches_model_and_reloads_replacement(self):
+        model_path = Path(self.temp_dir.name) / "cached-model.joblib"
+        bundle = {
+            "model": FixedClassifier(),
+            "hindi_map": {"HELLO": "नमस्ते"},
+            "feature_count": 63,
+        }
+        joblib.dump(bundle, model_path)
+
+        with patch("model.joblib.load", wraps=joblib.load) as load:
+            first = predict_gesture([0.0] * 63, model_path)
+            second = predict_gesture([0.0] * 63, model_path)
+            self.assertEqual(load.call_count, 1)
+            self.assertEqual(first["hindi"], "नमस्ते")
+            self.assertEqual(second["hindi"], "नमस्ते")
+
+            bundle["hindi_map"] = {"HELLO": "हैलो"}
+            joblib.dump(bundle, model_path)
+            stat = model_path.stat()
+            os.utime(model_path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000))
+
+            replacement = predict_gesture([0.0] * 63, model_path)
+            self.assertEqual(load.call_count, 2)
+            self.assertEqual(replacement["hindi"], "हैलो")
 
 
 if __name__ == "__main__":

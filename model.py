@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import threading
 import tempfile
 
 import joblib
@@ -16,6 +17,8 @@ SINGLE_HAND_FEATURE_COUNT = 63
 DUAL_HAND_FEATURE_COUNT = 126
 MIN_TOTAL_SAMPLES = 20
 MIN_SAMPLES_PER_CLASS = 5
+_MODEL_CACHE_LOCK = threading.Lock()
+_MODEL_CACHE = None
 
 
 def train_model(db_path, model_path):
@@ -153,12 +156,22 @@ def model_status(model_path):
     return {"trained": Path(model_path).is_file()}
 
 
-def predict_gesture(features, model_path):
+def load_model_bundle(model_path):
+    global _MODEL_CACHE
+
     path = Path(model_path)
     if not path.is_file():
         raise FileNotFoundError(path)
+    stat = path.stat()
+    cache_key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    with _MODEL_CACHE_LOCK:
+        if _MODEL_CACHE is None or _MODEL_CACHE[0] != cache_key:
+            _MODEL_CACHE = (cache_key, joblib.load(path))
+        return _MODEL_CACHE[1]
 
-    bundle = joblib.load(path)
+
+def predict_gesture(features, model_path):
+    bundle = load_model_bundle(model_path)
     feature_count = int(bundle.get("feature_count", SINGLE_HAND_FEATURE_COUNT))
     values = np.asarray(features, dtype=np.float32)
     if feature_count == DUAL_HAND_FEATURE_COUNT:
